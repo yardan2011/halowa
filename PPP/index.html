@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>GTA Mini x Build Sandbox - GDevelop Var Edition</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- MODAL PILIH PLOT KOSONG AWAL -->
+  <div id="plot-modal">
+    <div id="plot-window">
+      <h2 style="margin-top:0; color:#38bdf8;">⬜ PILIH PLOT / SCENE (BEBAS KREASI)</h2>
+      <p style="color:#94a3b8; font-size:0.88em; margin-top:-8px;">Pilih baseplate kosong untuk mulai berkreasi bebas, atau tambah slot plot baru.</p>
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <input type="text" id="input-nama-plot-baru" placeholder="Nama plot/scene baru (cth: Arena Obby / Kapal Tempur)..." style="margin-top:0;">
+        <button class="btn-hijau" onclick="tambahPlotBaru()" style="width:auto; margin-top:0; white-space:nowrap;">➕ Tambah Plot</button>
+      </div>
+      <div id="plot-list-container"></div>
+    </div>
+  </div>
+
+  <!-- MODAL SHOP KOMPONEN BUILD A BOAT -->
+  <div id="shop-modal" style="display:none;">
+    <div id="shop-window">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="margin:0; color:#fbbf24;">🛒 SHOP KOMPONEN PENGGERAK & MEKANIK</h2>
+        <button class="btn-merah" onclick="toggleShopModal()" style="width:auto; margin:0;">✖ Tutup (B)</button>
+      </div>
+      <div style="margin:10px 0; font-size:0.9em; color:#cbd5e1; display:flex; align-items:center; flex-wrap:wrap; gap:8px;">
+        <span>💵 Uang Anda: <b style="color:#4ade80;">$<span id="shop-saldo">2500</span></b></span>
+        <button class="btn-hijau" onclick="totalUang+=1000; simpanUangKeBrowser(); renderShopUI();" style="width:auto; margin:0;">💰 +$1,000 Gratis</button>
+        <button onclick="KATALOG_SHOP.forEach(i=>inventoryMekanik[i.id]=(inventoryMekanik[i.id]||0)+5); simpanInventory(); renderShopUI();" style="width:auto; margin:0; background:#2563eb;">📦 +5 Semua Item</button>
+      </div>
+      <div class="shop-tabs">
+        <button class="shop-tab aktif" onclick="filterKategoriShop('Semua', this)">Semua Item</button>
+        <button class="shop-tab" onclick="filterKategoriShop('Mesin & Pendorong', this)">🚀 Mesin & Pendorong</button>
+        <button class="shop-tab" onclick="filterKategoriShop('Roda & Kursi', this)">🛞 Roda & Kursi</button>
+        <button class="shop-tab" onclick="filterKategoriShop('Senjata & Utilitas', this)">💣 Senjata & Utilitas</button>
+      </div>
+      <div id="shop-items-grid"></div>
+    </div>
+  </div>
+  <!-- MODAL GDEVELOP VARIABLE MANAGER (5 SCOPE + 5 DATA TYPES) -->
+  <div id="var-modal" style="display:none; position:fixed; inset:0; background:rgba(5,10,18,0.88); backdrop-filter:blur(6px); align-items:center; justify-content:center; z-index:9999;">
+    <div style="background:#0f172a; border:1px solid #10b981; border-radius:16px; padding:20px; width:640px; max-width:95vw; box-shadow:0 15px 40px rgba(0,0,0,0.7);">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="margin:0; color:#34d399;">📊 VARIABLE MANAGER (GDEVELOP STYLE)</h2>
+        <button class="btn-merah" onclick="tutupVarModal()" style="width:auto; margin:0;">✖ Tutup</button>
+      </div>
+
+      <!-- TAB SCOPE VARIABEL -->
+      <div style="display:flex; gap:5px; flex-wrap:wrap; margin:10px 0;">
+        <button class="shop-tab aktif" id="tab-scope-scene" onclick="pilihScopeVariabel('scene', this)">🎬 Scene Vars</button>
+        <button class="shop-tab" id="tab-scope-global" onclick="pilihScopeVariabel('global', this)">🌍 Global Vars</button>
+        <button class="shop-tab" id="tab-scope-object" onclick="pilihScopeVariabel('object', this)">🧊 Object Vars</button>
+        <button class="shop-tab" id="tab-scope-ext" onclick="pilihScopeVariabel('ext', this)">🧩 Extension Vars</button>
+      </div>
+      <div id="var-scope-info" style="font-size:0.8em; color:#94a3b8; margin-bottom:8px;">
+        🎬 <b>Scene Variables</b>: Hanya aktif di Plot/Scene ini. Akses di script: <b>sceneVars["Nama"]</b>.
+      </div>
+
+      <!-- FORM TAMBAH VARIABEL -->
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+        <input type="text" id="input-var-nama" placeholder="Nama variabel (cth: Kunci / HP)" style="flex:2; min-width:130px; margin:0;">
+        <select id="input-var-tipe" onchange="ubahTipeInputVariabel()" style="flex:1; min-width:115px; margin:0;">
+          <option value="number">🔢 Number</option>
+          <option value="string">🔤 String / Text</option>
+          <option value="boolean">🔘 Boolean</option>
+          <option value="array">📋 Array [List]</option>
+          <option value="structure">🗂️ Structure {Obj}</option>
+        </select>
+        <div id="wadah-nilai-var" style="flex:2; min-width:140px;">
+          <input type="number" id="input-var-nilai" value="0" placeholder="Nilai awal" style="margin:0;">
+        </div>
+        <button class="btn-hijau" onclick="tambahVariabelBaru()" style="width:auto; margin:0;">➕ Tambah</button>
+      </div>
+
+      <div id="var-list-container" style="max-height:42vh; overflow-y:auto; display:flex; flex-direction:column; gap:6px;"></div>
+    </div>
+  </div>
+
+  <!-- MODAL SCRIPT EDITOR PER OBJEK -->
+  <div id="script-modal" style="display:none; position:fixed; inset:0; background:rgba(5,10,18,0.88); backdrop-filter:blur(6px); align-items:center; justify-content:center; z-index:9999;">
+    <div style="background:#0f172a; border:1px solid #a855f7; border-radius:16px; padding:20px; width:650px; max-width:94vw; box-shadow:0 15px 40px rgba(0,0,0,0.7);">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h2 style="margin:0; color:#c084fc;">📜 SCRIPT EDITOR (<span id="script-target-nama">0 Objek</span>)</h2>
+        <button class="btn-merah" onclick="tutupScriptEditor()" style="width:auto; margin:0;">✖ Tutup</button>
+      </div>
+      <p style="font-size:0.78em; color:#94a3b8; margin:6px 0 10px;">
+        Scopes: <b>globalVars</b>, <b>sceneVars</b>, <b>objVars</b>, <b>localVars</b>, <b>extVars</b> | Kontrol: <b>obj</b>, <b>saklar["..."]</b>, <b>tombol["..."]</b>, <b>cari("...")</b>, <b>sentuhPemain</b>, <b>ledak()</b>.
+      </p>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+        <button onclick="pakaiPresetScript('putar')" style="width:auto; margin:0;">🔄 Putar Saklar1</button>
+        <button onclick="pakaiPresetScript('tombol')" style="width:auto; margin:0;">🚪 Pintu Saklar1</button>
+        <button onclick="pakaiPresetScript('koin')" style="width:auto; margin:0;">🌍 +10 Global Koin</button>
+        <button onclick="pakaiPresetScript('bool_kunci')" style="width:auto; margin:0;">🔑 Boolean Kunci</button>
+        <button onclick="pakaiPresetScript('obj_hp')" style="width:auto; margin:0;">❤️ Object HP</button>
+        <button onclick="pakaiPresetScript('ranjau')" style="width:auto; margin:0;">💥 Ranjau</button>
+      </div>
+      <textarea id="input-kode-script" rows="8" placeholder="// Contoh Boolean + Global/Scene Vars:&#10;if (sentuhPemain) {&#10;  sceneVars['PunyaKunci'] = true;&#10;  globalVars['SkorTotal'] = (globalVars['SkorTotal'] || 0) + 100;&#10;}" style="width:100%; background:#060911; color:#4ade80; border:1px solid #a855f7; border-radius:8px; padding:10px; font-family:monospace; font-size:0.95em;"></textarea>
+      <div id="script-error-msg" style="color:#f87171; font-size:0.82em; margin-top:4px; min-height:18px;"></div>
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <button class="btn-hijau" onclick="simpanScriptKeObjek()" style="flex:2;">✅ Terapkan & Jalankan Script</button>
+        <button class="btn-merah" onclick="hapusScriptObjek()" style="flex:1;">🗑️ Hapus Script</button>
+      </div>
+    </div>
+  </div>
+  <!-- HUD UTAMA (DRAGGABLE & MINIMIZABLE) -->
+  <div id="hud" class="draggable-panel">
+    <div class="panel-header">
+      <span>🎮 STATUS & AKSI UTAMA</span>
+      <button class="btn-min" onclick="toggleMinimizePanel(this)">—</button>
+    </div>
+    <div class="panel-body">
+      <div>❤️ HP: <span id="hp-val">100</span> | ⚡ Stamina: <span id="stam-val">100</span> | ⭐ <span id="wanted-val">0</span></div>
+      <div style="margin-top:4px;">
+        💵 Uang: $<span id="uang">2500</span> | 🏢 Objek: <span id="jml-objek">0</span> | <span id="speedo">0 KM/H</span>
+        <button onclick="toggleShopModal()" style="width:auto; margin:0 0 0 4px; padding:2px 8px; background:#d97706; border:none;">🛒 Shop (B)</button>
+        <button onclick="toggleMobileUI()" style="width:auto; margin:0 0 0 2px; padding:2px 6px; background:#7c3aed; border:none;">📱 HP</button>
+      </div>
+      <div style="margin-top:4px;">
+        ⬜ Plot: <span id="hud-plot-nama" style="color:#38bdf8; font-weight:bold;">Belum Dipilih</span>
+        <button onclick="toggleMenuPlot()" style="width:auto; margin:0 0 0 4px; padding:2px 6px; background:#0284c7; border:none;">Plot (P)</button>
+        <button class="btn-hijau" onclick="savePlotAktif()" style="width:auto; margin:0 0 0 2px; padding:2px 6px;">💾 Save</button>
+        <button id="btn-launch-rakitan" class="btn-hijau" onclick="launchRakitan()" style="width:auto; margin:0 0 0 2px; padding:2px 8px;">🚀 Launch Rakitan</button>
+      </div>
+      <div style="margin-top:4px;">Status: <span id="status">Jalan Kaki</span></div>
+      <small style="color:#94a3b8; display:block; margin-top:3px;">WASD: Gerak | G: Meriam | M: Magnet | <b>E: Build</b> | <b>B: Shop</b> | <b>P: Plot</b></small>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD STATS (GLOBAL & SCENE VARS) -->
+  <div id="leaderboard-panel" class="draggable-panel" style="display:none; position:fixed; top:12px; right:12px; width:215px; background:rgba(15,23,42,0.82); backdrop-filter:blur(12px); border:1px solid rgba(16,185,129,0.5); border-radius:12px; z-index:95;">
+    <div class="panel-header" style="color:#34d399;">
+      <span>📊 VARIABLES STATS</span>
+      <button class="btn-min" onclick="toggleMinimizePanel(this)">—</button>
+    </div>
+    <div class="panel-body" id="leaderboard-list" style="display:flex; flex-direction:column; gap:4px; font-size:0.83em; max-height:40vh; overflow-y:auto;"></div>
+  </div>
+
+  <canvas id="minimap" width="130" height="130" style="position:fixed; bottom:14px; left:14px; border:2px solid #38bdf8; border-radius:50%; background:rgba(9,13,22,0.85); z-index:90;"></canvas>
+
+  <div id="dev-console" style="display:none;">
+    <div id="console-log">[SYSTEM] Ketik <b>help</b> untuk daftar perintah...</div>
+    <input type="text" id="console-input" placeholder="Ketik perintah (help, uang 5000, hujan, mobil 20)...">
+  </div>
+  <!-- STUDIO BUILD UI -->
+  <div id="dev-ui-container" style="display:none;">
+    <div class="dev-box draggable-panel" id="box-kamera">
+      <div class="panel-header"><span>🎥 KAMERA & HISTORY</span><button class="btn-min" onclick="toggleMinimizePanel(this)">—</button></div>
+      <div class="panel-body">
+        <div id="info-koordinat" style="font-size:0.8em; color:#38bdf8;">X: 0 | Y: 0 | Z: 0</div>
+        <label class="checkbox-label"><input type="checkbox" id="cek-freecam" onchange="toggleFreecam()"> Freecam (WASD+Q/Z)</label>
+        <div style="display:flex; gap:5px; margin-top:5px;"><button onclick="undoAksi()">↩️ Undo</button><button onclick="redoAksi()">↪️ Redo</button></div>
+        <div style="display:flex; gap:5px;"><button onclick="copyObjekTerpilih()">📋 Copy</button><button onclick="pasteObjek()">📌 Paste</button></div>
+        <label style="font-size:0.8em; color:#94a3b8; display:block; margin-top:5px;">Waktu Kota:</label>
+        <select id="pilih-waktu" onchange="ubahWaktu()"><option value="siang">☀️ Siang</option><option value="sore">🌅 Sore</option><option value="malam">🌙 Malam</option></select>
+      </div>
+    </div>
+
+    <div class="dev-box draggable-panel" id="box-outliner" style="display:flex; flex-direction:column;">
+      <div class="panel-header"><span>📂 OUTLINER & FOLDER</span><div style="display:flex; gap:4px;"><button onclick="buatFolderOutliner()" style="width:auto; margin:0; padding:1px 6px; font-size:0.8em; background:#10b981; color:#000;">📁 +Folder</button><button class="btn-min" onclick="toggleMinimizePanel(this)">—</button></div></div>
+      <div class="panel-body" style="overflow-y:auto; max-height:42vh;"><div id="outliner-tree" style="display:flex; flex-direction:column; gap:4px; font-size:0.84em;"></div></div>
+    </div>
+
+    <div class="dev-box draggable-panel" id="box-generator" style="display:flex; flex-direction:column;">
+      <div class="panel-header"><span>⚙️ KONEKSI & PROPERTI</span><button class="btn-min" onclick="toggleMinimizePanel(this)">—</button></div>
+      <div class="panel-body" style="overflow-y:auto; max-height:54vh;">
+        <div id="nama-terpilih" style="color:#38bdf8; font-weight:bold; font-size:0.85em; margin-bottom:4px;">Belum ada objek</div>
+        <div style="background:rgba(2,132,199,0.18); border:1px solid #38bdf8; padding:6px; border-radius:8px; margin-bottom:6px;">
+          <div style="color:#38bdf8; font-size:0.78em; font-weight:bold;">🔗 Dikontrol Oleh (Nama Saklar/Tombol):</div>
+          <input type="text" id="input-trigger-objek" placeholder="cth: Saklar1" oninput="ubahTriggerObjek()">
+        </div>
+        <div style="display:flex; gap:5px;">
+          <button onclick="bukaScriptEditor()" style="background:#7c3aed; border:none;">📜 Script</button>
+          <button onclick="bukaVarModal()" style="background:#059669; border:none;">📊 Variables</button>
+        </div>
+        <label class="checkbox-label"><input type="checkbox" id="cek-anchor" onchange="ubahPropertiObjek()"> ⚓ Anchor (Diam/Terkunci)</label>
+        <label class="checkbox-label"><input type="checkbox" id="cek-collision" checked onchange="ubahPropertiObjek()"> 🧱 Collision</label>
+        <label class="checkbox-label"><input type="checkbox" id="cek-shadow" checked onchange="ubahPropertiObjek()"> 🌑 Shadow</label>
+        <div style="display:flex; gap:5px; margin-top:5px;"><button onclick="setAnchorSemuaBlok(true)">⚓ Anchor All</button><button onclick="setAnchorSemuaBlok(false)">🔓 Un-Anchor</button></div>
+        <hr>
+        <button onclick="toggleShopModal()">🛒 Buka Shop Item (B)</button>
+        <button class="btn-hijau" onclick="savePlotAktif()">💾 Save Plot Ini</button>
+        <button onclick="kosongkanPlotAktif()">🧹 Bersihkan Plot</button>
+        <button onclick="toggleMenuPlot()">📂 Kelola Semua Plot</button>
+        <hr>
+        <button onclick="spawnPresetJetTempur()">✈️ Spawn Preset Jet</button>
+        <button onclick="exportBlueprintPlot()">📋 Export Blueprint</button>
+        <button onclick="importBlueprintPlot()">📥 Import Blueprint</button>
+      </div>
+    </div>
+
+    <div class="dev-box draggable-panel" id="box-bloxburg-dock">
+      <div class="panel-header"><span>🛠️ TOOLBAR BANGUNAN 3D (GESER PANEL INI)</span><button class="btn-min" onclick="toggleMinimizePanel(this)">—</button></div>
+      <div class="panel-body">
+        <div class="dock-row">
+          <div class="dock-item"><label>🛠️ Alat 3D</label><select id="mode-alat" onchange="gantiAlatBuild()"><option value="place">➕ Place 3D</option><option value="move">✥ Move 3D (Pilih)</option><option value="rotate">🔄 Rotate 3D</option><option value="resize">↔️ Resize 6-Sisi</option><option value="paint">🎨 Paint</option><option value="delete">❌ Hapus</option></select></div>
+          <div class="dock-item" style="min-width:175px;"><label>🧱 Objek / Komponen</label><select id="pilih-objek" onchange="updateGhostPreview()"></select></div>
+          <div class="dock-item"><label>✨ Material</label><select id="pilih-material" onchange="ubahMaterialAktif()"><option value="plastic">Plastik (Halus)</option><option value="wood">🪵 Kayu (Wood)</option><option value="metal">🔩 Logam (Metal)</option><option value="glass">🪟 Kaca (Glass)</option><option value="neon">💡 Neon (Menyala)</option><option value="stone">🪨 Batu (Stone)</option></select></div>
+          <div class="dock-item" style="min-width:75px;"><label>📐 Grid</label><select id="grid-size"><option value="2">2.0</option><option value="1" selected>1.0</option><option value="0.5">0.5</option><option value="0.25">0.25</option><option value="0.1">0.1</option><option value="0.05">0.05</option></select></div>
+          <div class="dock-item" style="min-width:65px;"><label>🎨 Cat</label><input type="color" id="input-warna" value="#8899aa" onchange="updateWarnaAktif()"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="mobile-controls" style="display:none;">
+    <div id="mob-dpad"><button class="mob-btn" data-key="KeyW" style="grid-column:2; grid-row:1;">▲</button><button class="mob-btn" data-key="KeyA" style="grid-column:1; grid-row:2;">◀</button><button class="mob-btn" data-key="KeyS" style="grid-column:2; grid-row:2;">▼</button><button class="mob-btn" data-key="KeyD" style="grid-column:3; grid-row:2;">▶</button></div>
+    <div id="mob-actions"><button class="mob-btn mob-act" data-key="Space">⬆️ Naik / Lompat</button><button class="mob-btn mob-act" data-key="KeyZ">⬇️ Turun</button><button class="mob-btn mob-act" onclick="if(typeof mengemudiRakitan!=='undefined' && mengemudiRakitan) tembakMeriamRakitan()">💣 Meriam</button><button class="mob-btn mob-act" onclick="window.dispatchEvent(new KeyboardEvent('keydown', {code:'KeyM'}))">🧲 Magnet</button><button class="mob-btn mob-act" onclick="window.dispatchEvent(new KeyboardEvent('keydown', {code:'KeyR'}))">🔄 Putar</button><button class="mob-btn mob-act" style="background:#d97706 !important;" onclick="window.dispatchEvent(new KeyboardEvent('keydown', {code:'KeyE'}))">🛠️ Build</button></div>
+  </div>
+
+  <script>
+    const proto = "https://", sub = "cdn.", dom = "jsdelivr.net", path = "/npm/three@0.128.0/build/three.min.js";
+    const engineScript = document.createElement("script");
+    engineScript.src = proto + sub + dom + path;
+    engineScript.onload = () => {
+      ["kota.js", "editor.js", "game.js", "fitur_massal.js", "gta_features.js", "plot_system.js", "shop_system.js","tool_maker.js", "social_hub.js", "gui_editor.js", "avatar_npc.js", "animation_editor.js",  "optimizer.js", "stage_reward.js"  ].forEach(file => {
+        const s = document.createElement("script"); s.src = file; s.async = false; document.body.appendChild(s);
+      });
+    };
+    document.body.appendChild(engineScript);
+  </script>
+</body>
+</html>
